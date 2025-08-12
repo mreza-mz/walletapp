@@ -34,14 +34,18 @@ type verifyResp struct {
 
 func (a *Adapter) ID() entity.GatewayType { return entity.GatewayZarinpal }
 func (a *Adapter) Init(ctx context.Context, p entity.Payment) (authority string, redirectURL string, err error) {
+	amt, err := money.ToMinorUnits(p.Amount, money.AmountPolicy{Scale: 0})
+	if err != nil {
+		return "", "", fmt.Errorf("invalid amount: %w", err)
+	}
 	payload := map[string]any{
 		"merchant_id":  a.cfg.MerchantID,
-		"amount":       p.Amount,
+		"amount":       amt,
 		"callback_url": p.CallbackURL,
 		"description":  firstNonEmpty(string(p.ReferenceType), a.cfg.DefaultDescription, "Payment"),
 	}
 	if a.cfg.Currency != "" {
-		payload["currency"] = a.cfg.Currency // "IRR" یا "IRT"
+		payload["currency"] = a.cfg.Currency // "IRR" or "IRT"
 	}
 	if len(a.cfg.DefaultMetadata) > 0 {
 		payload["metadata"] = a.cfg.DefaultMetadata
